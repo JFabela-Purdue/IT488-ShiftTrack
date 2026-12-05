@@ -1,23 +1,199 @@
+"use client";
+
+import { useState } from "react";
+import type { Shift } from "@/types";
+import { useShiftTrack } from "@/hooks/useShiftTrack";
+import {
+    createShift,
+    updateShift,
+    deleteShift,
+} from "@/services/scheduling.service";
+import {
+    calculatePaidHours,
+    type ShiftInput,
+} from "@/utils/shiftUtils";
+import ShiftForm from "@/components/scheduling/ShiftForm";
+import ShiftList from "@/components/scheduling/ShiftList";
+
 export default function SchedulingPage() {
+    const {
+        data,
+        isLoading,
+        error,
+    } = useShiftTrack();
+
+    const [showForm, setShowForm] = useState(false);
+    const [editingShift, setEditingShift] = useState<Shift | undefined>(undefined);
+    const [message, setMessage] = useState("");
+    const [actionError, setActionError] = useState("");
+
+    function handleAdd() {
+        setEditingShift(undefined);
+        setMessage("");
+        setActionError("");
+        setShowForm(true);
+    }
+
+    function handleEdit(shift: Shift) {
+        setEditingShift(shift);
+        setMessage("");
+        setActionError("");
+        setShowForm(true);
+    }
+
+    function handleCancel() {
+        setEditingShift(undefined);
+        setShowForm(false);
+    }
+
+    function handleSave(input: ShiftInput) {
+        setActionError("");
+
+        if (editingShift) {
+            updateShift(editingShift.id, input);
+            setMessage("Shift updated successfully.");
+        } else {
+            createShift(input);
+            setMessage("Shift added successfully.");
+        }
+
+        handleCancel();
+    }
+
+    function handleDelete(id: string) {
+        const confirmed = window.confirm(
+            "Are you sure you want to delete this shift?"
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        try {
+            deleteShift(id);
+
+            if (editingShift?.id === id) {
+                handleCancel();
+            }
+
+            setMessage("Shift deleted successfully.");
+            setActionError("");
+        } catch (err) {
+            setMessage("");
+            setActionError(
+                err instanceof Error
+                    ? err.message
+                    : "Unable to delete shift."
+            );
+        }
+    }
+
+    if (isLoading) {
+        return <p>Loading your schedule...</p>;
+    }
+
+    if (error || !data) {
+        return (
+            <p role="alert" className="text-red-600">
+                {error ?? "Unable to load your schedule."}
+            </p>
+        );
+    }
+
+    const totalHours = data.shifts.reduce(
+        (total, shift) =>
+            total + calculatePaidHours(shift),
+        0
+    );
+
     return (
         <div className="space-y-6">
-            <div>
-                <h1 className="text-3xl font-bold">
-                    My Schedule
-                </h1>
-                <p className="mt-2 text-slate-500">
-                    Create and manage your personal work shifts.
-                </p>
+            {/* Page Header */}
+            <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h1 className="text-3xl font-bold">
+                        My Schedule
+                    </h1>
+
+                    <p className="mt-2 text-slate-500">
+                        Create and manage your personal work shifts.
+                    </p>
+                </div>
+
+                <button
+                    type="button"
+                    onClick={handleAdd}
+                    className="rounded-lg bg-blue-600 px-5 py-3 font-medium text-white hover:bg-blue-700"
+                >
+                    + Add Shift
+                </button>
             </div>
 
-            <section className="rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
+            {/* Schedule Summary */}
+            <div className="grid gap-4 sm:grid-cols-2">
+                <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <p className="text-sm text-slate-500">
+                        Total Saved Shifts
+                    </p>
+
+                    <p className="mt-2 text-3xl font-bold">
+                        {data.shifts.length}
+                    </p>
+                </div>
+
+                <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <p className="text-sm text-slate-500">
+                        Total Scheduled Hours (All Dates)
+                    </p>
+
+                    <p className="mt-2 text-3xl font-bold">
+                        {totalHours.toFixed(2)}
+                    </p>
+                </div>
+            </div>
+
+            {/* Status Messages */}
+            {message && (
+                <p
+                    role="status"
+                    className="rounded-lg border border-green-200 bg-green-50 p-4 text-green-700"
+                >
+                    {message}
+                </p>
+            )}
+
+            {actionError && (
+                <p
+                    role="alert"
+                    className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-700"
+                >
+                    {actionError}
+                </p>
+            )}
+
+            {/* Create / Edit Shift Form */}
+            {showForm && (
+                <ShiftForm
+                    key={editingShift?.id ?? "new-shift"}
+                    shift={editingShift}
+                    settings={data.settings}
+                    onSave={handleSave}
+                    onCancel={handleCancel}
+                />
+            )}
+
+            {/* Saved Shifts */}
+            <section className="space-y-4">
                 <h2 className="text-xl font-semibold">
-                    Schedule Calendar
+                    Saved Shifts
                 </h2>
 
-                <p className="mt-2 text-slate-500">
-                    Calendar and shift management functionality is underway.
-                </p>
+                <ShiftList
+                    shifts={data.shifts}
+                    timeFormat={data.settings.timeFormat}
+                    onEdit={handleEdit}
+                    onDelete={handleDelete}
+                />
             </section>
         </div>
     );
