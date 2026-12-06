@@ -14,6 +14,7 @@ import {
 } from "@/utils/shiftUtils";
 import ShiftForm from "@/components/scheduling/ShiftForm";
 import ShiftList from "@/components/scheduling/ShiftList";
+import Calendar from "@/components/calendar/Calendar";
 
 export default function SchedulingPage() {
     const {
@@ -24,11 +25,13 @@ export default function SchedulingPage() {
 
     const [showForm, setShowForm] = useState(false);
     const [editingShift, setEditingShift] = useState<Shift | undefined>(undefined);
+    const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
     const [message, setMessage] = useState("");
     const [actionError, setActionError] = useState("");
 
-    function handleAdd() {
+    function handleAdd(date?: Date) {
         setEditingShift(undefined);
+        setSelectedDate(date);
         setMessage("");
         setActionError("");
         setShowForm(true);
@@ -36,6 +39,7 @@ export default function SchedulingPage() {
 
     function handleEdit(shift: Shift) {
         setEditingShift(shift);
+        setSelectedDate(undefined);
         setMessage("");
         setActionError("");
         setShowForm(true);
@@ -43,6 +47,7 @@ export default function SchedulingPage() {
 
     function handleCancel() {
         setEditingShift(undefined);
+        setSelectedDate(undefined);
         setShowForm(false);
     }
 
@@ -122,7 +127,7 @@ export default function SchedulingPage() {
 
                 <button
                     type="button"
-                    onClick={handleAdd}
+                    onClick={() => handleAdd()}
                     className="rounded-lg bg-blue-600 px-5 py-3 font-medium text-white hover:bg-blue-700"
                 >
                     + Add Shift
@@ -174,13 +179,22 @@ export default function SchedulingPage() {
             {/* Create / Edit Shift Form */}
             {showForm && (
                 <ShiftForm
-                    key={editingShift?.id ?? "new-shift"}
+                    key={editingShift?.id ?? selectedDate?.toDateString() ?? "new-shift"}
                     shift={editingShift}
+                    initialDate={selectedDate}
                     settings={data.settings}
                     onSave={handleSave}
                     onCancel={handleCancel}
                 />
             )}
+
+            {/* Shceduling Calendar */}
+            <Calendar
+                shifts={data.shifts}
+                settings={data.settings}
+                onAddShift={handleAdd}
+                onEditShift={handleEdit}
+            />
 
             {/* Saved Shifts */}
             <section className="space-y-4">
