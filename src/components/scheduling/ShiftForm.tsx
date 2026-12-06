@@ -12,6 +12,7 @@ import {
 
 interface ShiftFormProps {
     shift?: Shift;
+    initialDate?: Date;
     settings: AppSettings;
     onSave: (input: ShiftInput) => void;
     onCancel: () => void;
@@ -19,12 +20,16 @@ interface ShiftFormProps {
 
 export default function ShiftForm({
     shift,
+    initialDate,
     settings,
     onSave,
     onCancel,
 }: ShiftFormProps) {
     const [form, setForm] = useState(() => {
-        const start = new Date();
+        const start = initialDate
+            ? new Date(initialDate)
+            : new Date();
+
         start.setHours(8, 0, 0, 0);
 
         const end = new Date(
