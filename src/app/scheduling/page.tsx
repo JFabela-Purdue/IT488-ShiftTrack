@@ -182,6 +182,7 @@ export default function SchedulingPage() {
                     key={editingShift?.id ?? selectedDate?.toDateString() ?? "new-shift"}
                     shift={editingShift}
                     initialDate={selectedDate}
+                    templates={data.shiftTemplates}
                     settings={data.settings}
                     onSave={handleSave}
                     onCancel={handleCancel}

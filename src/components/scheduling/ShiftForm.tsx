@@ -2,17 +2,23 @@
 
 import { useState } from "react";
 import type { SubmitEvent } from "react";
-import type { Shift, AppSettings } from "@/types";
+import type { Shift, ShiftTemplate, AppSettings } from "@/types";
 import { toDateTimeLocal } from "@/utils/dateUtils";
 import {
     validateShift,
     calculatePaidHours,
     type ShiftInput,
 } from "@/utils/shiftUtils";
+import {
+    templateToShiftInput,
+    formatTemplateTime,
+    isOvernightTemplate,
+} from "@/utils/templateUtils";
 
 interface ShiftFormProps {
     shift?: Shift;
     initialDate?: Date;
+    templates: ShiftTemplate[];
     settings: AppSettings;
     onSave: (input: ShiftInput) => void;
     onCancel: () => void;
@@ -21,6 +27,7 @@ interface ShiftFormProps {
 export default function ShiftForm({
     shift,
     initialDate,
+    templates,
     settings,
     onSave,
     onCancel,
@@ -55,6 +62,8 @@ export default function ShiftForm({
 
     const [error, setError] = useState("");
 
+    const [selectedTemplateId, setSelectedTemplateId] = useState("");
+
     const inputClass =
         "mt-1 w-full rounded-lg border border-slate-300 bg-white p-3 text-slate-900";
 
@@ -63,6 +72,64 @@ export default function ShiftForm({
         endDateTime: form.endDateTime,
         breakMinutes: Number(form.breakMinutes),
     });
+
+    function handleTemplateChange(templateId: string) {
+        setError("");
+
+        if (!templateId) {
+            setSelectedTemplateId("");
+            return;
+        }
+
+        const template = templates.find(
+            (item) => item.id === templateId
+        );
+
+        if (!template) {
+            setError("Template not found.");
+            return;
+        }
+
+        try {
+            const selectedDate = new Date(
+                form.startDateTime
+            );
+
+            if (Number.isNaN(selectedDate.getTime())) {
+                throw new Error(
+                    "Select a valid start date first."
+                );
+            }
+
+            const input = templateToShiftInput(
+                template,
+                selectedDate
+            );
+
+            setForm((currentForm) => ({
+                ...currentForm,
+                title: input.title,
+                startDateTime: toDateTimeLocal(
+                    input.startDateTime
+                ),
+                endDateTime: toDateTimeLocal(
+                    input.endDateTime
+                ),
+                breakMinutes: String(
+                    input.breakMinutes
+                ),
+                color: input.color,
+            }));
+
+            setSelectedTemplateId(templateId);
+        } catch (err) {
+            setError(
+                err instanceof Error
+                    ? err.message
+                    : "Unable to apply template."
+            );
+        }
+    }
 
     function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -115,6 +182,56 @@ export default function ShiftForm({
             </h2>
 
             <form onSubmit={handleSubmit} className="space-y-4">
+                {/* Shift Template Selection */}
+                {!shift && templates.length > 0 && (
+                    <div className="rounded-lg border border-blue-200 bg-blue-50 p-4">
+                        <label className="block text-sm font-medium text-blue-900">
+                            Use a Saved Template
+
+                            <select
+                                value={selectedTemplateId}
+                                className={inputClass}
+                                onChange={(event) =>
+                                    handleTemplateChange(
+                                        event.target.value
+                                    )
+                                }
+                            >
+                                <option value="">
+                                    Select a template (optional)
+                                </option>
+
+                                {templates.map((template) => (
+                                    <option
+                                        key={template.id}
+                                        value={template.id}
+                                    >
+                                        {template.name}
+                                        {" - "}
+                                        {formatTemplateTime(
+                                            template.startTime,
+                                            settings.timeFormat
+                                        )}
+                                        {" to "}
+                                        {formatTemplateTime(
+                                            template.endTime,
+                                            settings.timeFormat
+                                        )}
+                                        {isOvernightTemplate(template)
+                                            ? " (+1 day)"
+                                            : ""}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+
+                        <p className="mt-2 text-sm text-blue-700">
+                            Select a template to populate the shift
+                            details automatically.
+                        </p>
+                    </div>
+                )}
+
                 <label className="block text-sm font-medium">
                     Shift Title
 
