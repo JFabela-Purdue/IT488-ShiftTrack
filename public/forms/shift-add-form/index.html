@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ShiftTrack | Add Work Shift</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="header">
+    <a class="brand" href="#entry"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="6" width="26" height="23" rx="4"/><path d="M3 13h26M10 3v7M22 3v7M9 19h3m8 0h3M9 24h3m8 0h3"/></svg>ShiftTrack</a>
+    <nav aria-label="Main navigation"><a href="#entry">Add shift</a><a href="#saved">Saved shifts</a></nav>
+  </header>
+  <main>
+    <p class="breadcrumb">YOUR SCHEDULE / NEW SHIFT</p>
+    <section class="card" id="entry" aria-labelledby="form-title">
+      <h1 id="form-title">Add Work Shift</h1>
+      <p class="subtitle">Enter your shift details to update your schedule.</p>
+      <form id="shift-form">
+        <div class="fields">
+          <div><label for="start-date">Start date <span aria-hidden="true">*</span></label><input id="start-date" name="startDate" type="date" required></div>
+          <div><label for="start-time">Start time <span aria-hidden="true">*</span></label><input id="start-time" name="startTime" type="time" required></div>
+          <div><label for="end-date">End date <span aria-hidden="true">*</span></label><input id="end-date" name="endDate" type="date" required></div>
+          <div><label for="end-time">End time <span aria-hidden="true">*</span></label><input id="end-time" name="endTime" type="time" aria-describedby="date-error" required></div>
+        </div>
+        <p id="date-error" class="error" aria-live="polite" hidden></p>
+        <p id="overnight" class="notice" hidden>ⓘ Overnight shift: ends on a later date.</p>
+        <label for="description">Description <span class="optional">(optional)</span></label>
+        <textarea id="description" name="description" rows="3" maxlength="500" placeholder="For example: Night shift, Emergency department"></textarea>
+        <p class="duration" aria-live="polite"><strong>Shift duration:</strong> <span id="duration">Enter dates and times</span></p>
+        <div class="actions"><p>* Required fields</p><div class="buttons"><button type="button" id="cancel" class="secondary">Cancel</button><button type="submit" class="primary">Save Shift</button></div></div>
+      </form>
+      <p id="message" role="status" hidden></p>
+    </section>
+    <section class="card saved" id="saved" aria-labelledby="saved-title">
+      <div class="section-heading"><h2 id="saved-title">Saved shifts</h2><span id="count">0 shifts</span></div>
+      <p class="storage-note">Saved in this browser on this device. Clearing browser data removes these shifts.</p>
+      <p id="empty">No shifts yet. Your saved shifts will appear here.</p>
+      <ul id="shift-list"></ul>
+    </section>
+  </main>
+</body>
+</html>
