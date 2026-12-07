@@ -13,6 +13,10 @@ const navigationItems = [
         href: "/scheduling",
     },
     {
+        name: "Shift Templates",
+        href: "/templates",
+    },
+    {
         name: "Events",
         href: "/events",
     },
