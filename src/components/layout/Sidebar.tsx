@@ -21,7 +21,7 @@ const navigationItems = [
         href: "/events",
     },
     {
-        name: "Word Hours",
+        name: "Work Hours",
         href: "/hours",
     },
     {

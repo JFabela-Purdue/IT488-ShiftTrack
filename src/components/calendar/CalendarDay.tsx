@@ -105,8 +105,9 @@ export default function CalendarDay({
                         key={shift.id}
                         type="button"
                         onClick={() => onEditShift(shift)}
-                        className="block w-full rounded border-1-4 bg-slate-100 p-2 text-left hover:bg-slate-200"
+                        className="block w-full rounded border-1-4 p-2 text-left transition-opacity hover:opacity-80"
                         style={{
+                            backgroundColor: `${shift.color}20`,
                             borderLeftColor: shift.color,
                         }}
                         title={shift.title}
