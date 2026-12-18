@@ -17,6 +17,10 @@ const navigationItems = [
         href: "/templates",
     },
     {
+        name: "Recurring Schedules",
+        href: "/recurring",
+    },
+    {
         name: "Events",
         href: "/events",
     },
