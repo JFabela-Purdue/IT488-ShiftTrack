@@ -14,6 +14,12 @@ import {
     getWeeklySummary,
     getMonthlySummary,
 } from "@/utils/dashboardUtils";
+import Link from "next/link";
+import {
+    getUpcomingEvents,
+    getEventTypeLabel,
+} from "@/utils/eventUtils";
+import { formatDateTime } from "@/utils/dateUtils";
 
 export default function DashboardPage() {
     const {
@@ -74,6 +80,12 @@ export default function DashboardPage() {
         data.shifts,
         5,
         now
+    );
+
+    const upcomingEvents = getUpcomingEvents(
+        data.events,
+        now,
+        5
     );
 
     const weeklySummary = getWeeklySummary(
@@ -210,7 +222,74 @@ export default function DashboardPage() {
                         now={now}
                     />
                 </div>
+                {/* Upcoming Personal Events */}
+                <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                        <div className="mb-4 flex items-center justify-between gap-3">
+                            <h2 className="text-xl font-semibold">
+                                Upcoming Personal Events
+                            </h2>
 
+                            <Link
+                                href="/events"
+                                className="text-sm font-medium text-blue-600 hover:underline"
+                            >
+                                View Events
+                            </Link>
+                        </div>
+
+                        {upcomingEvents.length === 0 ? (
+                            <div className="rounded-lg border border-dashed border-slate-300 p-6 text-center">
+                                <p className="text-sm text-slate-500">
+                                    No upcoming personal events.
+                                </p>
+                            </div>
+                        ) : (
+                            <div className="space-y-3">
+                                {upcomingEvents.map((event) => (
+                                    <article
+                                        key={event.id}
+                                        className="rounded-lg border border-slate-200 border-1-4 p-4"
+                                        style={{
+                                            borderLeftColor: event.color,
+                                        }}
+                                    >
+                                        <h3 className="font-semibold">
+                                            {event.title}
+                                        </h3>
+
+                                        <p className="mt-1 text-sm text-slate-500">
+                                            {getEventTypeLabel(event.type)}
+                                        </p>
+
+                                        {event.allDay ? (
+                                            <p className="mt-1 text-sm text-slate-600">
+                                                {new Date(
+                                                    event.startDateTime
+                                                ).toLocaleDateString("en-US")}
+                                                {" - "}
+                                                {new Date(
+                                                    Date.parse(event.endDateTime) - 1
+                                                ).toLocaleDateString("en-US")}
+                                                {" All day "}
+                                            </p>
+                                        ) : (
+                                            <p className="mt-1 text-sm text-slate-600">
+                                                {formatDateTime(
+                                                    event.startDateTime,
+                                                    data.settings.timeFormat
+                                                )}
+                                                {" - "}
+                                                {formatDateTime(
+                                                    event.endDateTime,
+                                                    data.settings.timeFormat
+                                                )}
+                                            </p>
+                                        )}
+                                    </article>
+                                ))}
+                            </div>
+                        )}
+                </section>           
                 <QuickActions />
             </div>
     );

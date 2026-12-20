@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { Shift, AppSettings } from "@/types";
+import type { Shift, PersonalEvent, AppSettings } from "@/types";
 import CalendarHeader from "./CalendarHeader";
 import CalendarDay from "./CalendarDay";
 import {
@@ -14,9 +14,11 @@ import {
     isSameMonth,
     type CalendarView,
 } from "@/utils/calendarUtils";
+import { getEventsForDate } from "@/utils/eventUtils";
 
 interface CalendarProps {
     shifts: Shift[];
+    events: PersonalEvent[];
     settings: AppSettings;
     onAddShift: (date: Date) => void;
     onEditShift: (shift: Shift) => void;
@@ -24,6 +26,7 @@ interface CalendarProps {
 
 export default function Calendar({
     shifts,
+    events,
     settings,
     onAddShift,
     onEditShift,
@@ -119,6 +122,7 @@ export default function Calendar({
                                     shifts,
                                     date
                                 )}
+                                events={getEventsForDate(events, date)}
                                 isCurrentMonth={
                                     view === "week" ||
                                     isSameMonth(

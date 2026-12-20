@@ -192,6 +192,7 @@ export default function SchedulingPage() {
             {/* Shceduling Calendar */}
             <Calendar
                 shifts={data.shifts}
+                events={data.events}
                 settings={data.settings}
                 onAddShift={handleAdd}
                 onEditShift={handleEdit}
