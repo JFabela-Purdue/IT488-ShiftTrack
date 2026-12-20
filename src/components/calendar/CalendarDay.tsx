@@ -1,11 +1,14 @@
 "use client"
 
-import type { Shift, AppSettings } from "@/types";
+import type { Shift, PersonalEvent, AppSettings } from "@/types";
 import { isSameDay } from "@/utils/calendarUtils";
+import Link from "next/link";
+import { getEventTypeLabel } from "@/utils/eventUtils";
 
 interface CalendarDayProps {
     date: Date;
     shifts: Shift[];
+    events: PersonalEvent[];
     isCurrentMonth: boolean;
     isToday: boolean;
     timeFormat: AppSettings["timeFormat"];
@@ -16,6 +19,7 @@ interface CalendarDayProps {
 export default function CalendarDay({
     date,
     shifts,
+    events,
     isCurrentMonth,
     isToday,
     timeFormat,
@@ -120,6 +124,42 @@ export default function CalendarDay({
                             {getShiftTimeLabel(shift)}
                         </p>
                     </button>
+                ))}
+                {events.map((event) => (
+                    <Link
+                        key={event.id}
+                        href="/events"
+                        className="block w-full rounded border-1-4 p-2 text-left transition-opacity hover:opacity-80"
+                        style={{
+                            backgroundColor: `${event.color}40`,
+                            borderLeftColor: event.color,
+                        }}
+                        title={event.title}
+                    >
+                        <p className="truncate text-xs font-semibold text-slate-900">
+                            {event.title}
+                        </p>
+
+                        <p className="mt-1 text-xs text-slate-600">
+                            {getEventTypeLabel(event.type)}
+                        </p>
+
+                        <p className="text-xs text-slate-600">
+                            {event.allDay
+                                ? "All day"
+                                : isSameDay(
+                                    new Date(event.startDateTime),
+                                    date
+                                )
+                                ? formatTime(event.startDateTime)
+                                : isSameDay(
+                                    new Date(event.endDateTime),
+                                    date
+                                )
+                                ? `Ends ${formatTime(event.endDateTime)}`
+                                : "Continues"}
+                        </p>
+                    </Link>
                 ))}
             </div>
         </div>
