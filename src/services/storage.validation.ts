@@ -17,7 +17,7 @@ function isDate(value: unknown): value is string {
 
 function isTime(value: unknown): boolean {
     return isString(value) &&
-    /^\([01]\d|2[0-3]:[0-5]\d$/.test(value);
+    /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 }
 
 function isNonNegativeNumber(value: unknown): value is number {

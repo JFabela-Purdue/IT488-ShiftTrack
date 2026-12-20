@@ -13,11 +13,19 @@ const navigationItems = [
         href: "/scheduling",
     },
     {
+        name: "Shift Templates",
+        href: "/templates",
+    },
+    {
+        name: "Recurring Schedules",
+        href: "/recurring",
+    },
+    {
         name: "Events",
         href: "/events",
     },
     {
-        name: "Word Hours",
+        name: "Work Hours",
         href: "/hours",
     },
     {

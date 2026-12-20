@@ -66,9 +66,20 @@ export function updateData(
     updater: (currentData: ShiftTrackData) => ShiftTrackData
 ): ShiftTrackData {
     const currentData = getData();
+
+    console.log("Data before update:", currentData);
+
     const updatedData = updater(currentData);
 
-    return saveData(updatedData);
+    console.log("Data after update:", updatedData);
+
+    const savedData = saveData(updatedData);
+
+    console.log("Data returned after saving:", savedData);
+
+    console.log("Actual LocalStorage:", getStorage().getItem(STORAGE_KEY));
+
+    return savedData;
 }
 
 export function exportData(): string {
