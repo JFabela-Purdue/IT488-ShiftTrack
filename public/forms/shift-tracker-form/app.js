@@ -31,6 +31,14 @@ const completedTime = document.querySelector('#completed-time');
 const upcomingCount = document.querySelector('#upcoming-count');
 const reviewCount = document.querySelector('#review-count');
 
+// The id of the shift currently open in the edit form (null = none).
+// Only one shift can be edited at a time.
+let editingId = null;
+// What the user has typed into the edit form so far, so their changes
+// survive if the list is redrawn (for example after changing another
+// shift's status). null = use the saved shift's values.
+let editDraft = null;
+
 // ---------- Helper functions ----------
 
 function showMessage(text, isError = false) {
@@ -59,6 +67,13 @@ function toDateInputValue(date) {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
+}
+
+// Turns a date into "HH:MM" in local time for a time input.
+function toTimeInputValue(date) {
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${hours}:${minutes}`;
 }
 
 // Returns the shift's status, or "scheduled" if it does not have one yet.
@@ -117,6 +132,9 @@ function getFilteredShifts(shifts) {
   const now = Date.now();
 
   return shifts.filter(shift => {
+    // Keep the shift being edited on screen even if a filter would hide it.
+    if (shift.id === editingId) return true;
+
     const ended = Date.parse(shift.end) < now;
     const startDay = toDateInputValue(new Date(shift.start));
 
@@ -154,6 +172,13 @@ function renderSummary(shifts) {
 
 function renderShifts(allShifts) {
   const now = Date.now();
+
+  // If the shift being edited was deleted (for example in another tab), close the edit.
+  if (editingId && !allShifts.some(shift => shift.id === editingId)) {
+    editingId = null;
+    editDraft = null;
+  }
+
   const shifts = getFilteredShifts(allShifts);
 
   list.replaceChildren();
@@ -173,6 +198,14 @@ function renderShifts(allShifts) {
   sorted.forEach(shift => {
     const status = getStatus(shift);
     const item = document.createElement('li');
+
+    // If this is the shift being edited, show the edit form instead.
+    if (shift.id === editingId) {
+      item.className = 'editing';
+      item.append(buildEditForm(shift));
+      list.append(item);
+      return;
+    }
 
     // Left side: description, badge and times
     const info = document.createElement('div');
@@ -202,7 +235,7 @@ function renderShifts(allShifts) {
       info.append(note);
     }
 
-    // Right side: status dropdown and delete button
+    // Right side: status dropdown, edit button and delete button
     const actions = document.createElement('div');
     actions.className = 'shift-actions';
 
@@ -222,6 +255,14 @@ function renderShifts(allShifts) {
     select.value = status;
     select.addEventListener('change', () => updateStatus(shift.id, select.value));
 
+    const editButton = document.createElement('button');
+    editButton.type = 'button';
+    editButton.className = 'secondary';
+    editButton.textContent = 'Edit';
+    editButton.dataset.editId = shift.id;
+    editButton.setAttribute('aria-label', `Edit ${shift.description || 'Work shift'} on ${format.format(new Date(shift.start))}`);
+    editButton.addEventListener('click', () => startEdit(shift.id));
+
     const deleteButton = document.createElement('button');
     deleteButton.type = 'button';
     deleteButton.className = 'danger';
@@ -229,7 +270,7 @@ function renderShifts(allShifts) {
     deleteButton.setAttribute('aria-label', `Delete ${shift.description || 'Work shift'} on ${format.format(new Date(shift.start))}`);
     deleteButton.addEventListener('click', () => deleteShift(shift.id));
 
-    actions.append(label, select, deleteButton);
+    actions.append(label, select, editButton, deleteButton);
     item.append(info, actions);
     list.append(item);
   });
@@ -241,8 +282,163 @@ function refresh() {
     renderShifts(readShifts());
   } catch (error) {
     list.replaceChildren();
-    showMessage('Saved shifts could not be loaded. Browser storage is unavailable or the saved data is unreadable.', true);
+    // Log the real error so it can be found in the browser console (F12).
+    console.error('ShiftTrack: could not load shifts.', error);
+    showMessage(`Saved shifts could not be loaded. Browser storage is unavailable or the saved data is unreadable. (Details: ${error.message})`, true);
   }
+}
+
+// ---------- Editing shifts ----------
+
+// Builds the edit form shown in place of a shift in the list.
+function buildEditForm(shift) {
+  const start = new Date(shift.start);
+  const end = new Date(shift.end);
+  const values = editDraft || {
+    startDate: toDateInputValue(start),
+    startTime: toTimeInputValue(start),
+    endDate: toDateInputValue(end),
+    endTime: toTimeInputValue(end),
+    description: shift.description
+  };
+
+  const form = document.createElement('form');
+  form.className = 'edit-form';
+  form.setAttribute('aria-label', `Edit ${shift.description || 'Work shift'}`);
+  // Only fixed markup goes in innerHTML. The user's saved text is put in
+  // with .value below, so it can never run as HTML.
+  form.innerHTML = `
+    <p class="edit-title">Edit shift</p>
+    <div class="fields">
+      <div><label for="edit-start-date">Start date</label><input id="edit-start-date" name="startDate" type="date" required></div>
+      <div><label for="edit-start-time">Start time</label><input id="edit-start-time" name="startTime" type="time" required></div>
+      <div><label for="edit-end-date">End date</label><input id="edit-end-date" name="endDate" type="date" required></div>
+      <div><label for="edit-end-time">End time</label><input id="edit-end-time" name="endTime" type="time" aria-describedby="edit-error" required></div>
+    </div>
+    <p id="edit-error" class="error" aria-live="polite" hidden></p>
+    <label for="edit-description">Description <span class="optional">(optional)</span></label>
+    <textarea id="edit-description" name="description" rows="2" maxlength="500"></textarea>
+    <p class="duration" aria-live="polite"><strong>Shift duration:</strong> <span class="edit-duration"></span></p>
+    <div class="buttons">
+      <button type="button" class="secondary edit-cancel">Cancel</button>
+      <button type="submit" class="primary">Save changes</button>
+    </div>`;
+
+  form.elements.startDate.value = values.startDate;
+  form.elements.startTime.value = values.startTime;
+  form.elements.endDate.value = values.endDate;
+  form.elements.endTime.value = values.endTime;
+  form.elements.description.value = values.description;
+  validateEditRange(form);
+
+  // Remember what the user types and re-check the times as they go.
+  form.addEventListener('input', () => {
+    message.hidden = true;
+    editDraft = {
+      startDate: form.elements.startDate.value,
+      startTime: form.elements.startTime.value,
+      endDate: form.elements.endDate.value,
+      endTime: form.elements.endTime.value,
+      description: form.elements.description.value
+    };
+    validateEditRange(form);
+  });
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const range = validateEditRange(form);
+    if (!form.reportValidity() || !range) return;
+    saveEdit(shift.id, range, form.elements.description.value.trim());
+  });
+
+  form.querySelector('.edit-cancel').addEventListener('click', () => cancelEdit(shift.id));
+
+  // Escape closes the edit form without saving.
+  form.addEventListener('keydown', event => {
+    if (event.key === 'Escape') cancelEdit(shift.id);
+  });
+
+  return form;
+}
+
+// Same rule as the Add Work Shift form: the end must be after the start.
+// Returns { start, end } when valid, otherwise null.
+function validateEditRange(form) {
+  const { startDate, startTime, endDate, endTime } = form.elements;
+  const error = form.querySelector('#edit-error');
+  const durationOutput = form.querySelector('.edit-duration');
+
+  endTime.setCustomValidity('');
+  endTime.removeAttribute('aria-invalid');
+  error.hidden = true;
+  durationOutput.textContent = 'Enter dates and times';
+
+  if (![startDate, startTime, endDate, endTime].every(input => input.value)) return null;
+
+  const start = new Date(`${startDate.value}T${startTime.value}`);
+  const end = new Date(`${endDate.value}T${endTime.value}`);
+  if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end <= start) {
+    const text = 'End date and time must be later than start date and time. For an overnight shift, choose the following end date.';
+    endTime.setCustomValidity(text);
+    endTime.setAttribute('aria-invalid', 'true');
+    error.textContent = text;
+    error.hidden = false;
+    return null;
+  }
+
+  durationOutput.textContent = durationText(Math.round((end - start) / 60000));
+  return { start, end };
+}
+
+// Opens the edit form for one shift.
+function startEdit(id) {
+  editingId = id;
+  editDraft = null;
+  message.hidden = true;
+  refresh();
+  document.querySelector('#edit-start-date')?.focus();
+}
+
+// Closes the edit form without saving.
+function cancelEdit(id) {
+  editingId = null;
+  editDraft = null;
+  refresh();
+  focusEditButton(id);
+  showMessage('Edit cancelled. No changes were saved.');
+}
+
+// Saves the new times and description. The status is kept as it was.
+function saveEdit(id, range, description) {
+  try {
+    const shifts = readShifts();
+    const shift = shifts.find(s => s.id === id);
+    if (!shift) {
+      editingId = null;
+      editDraft = null;
+      renderShifts(shifts);
+      showMessage('This shift no longer exists. It may have been deleted in another tab.', true);
+      return;
+    }
+    shift.start = range.start.toISOString();
+    shift.end = range.end.toISOString();
+    shift.description = description;
+    saveShifts(shifts);
+
+    editingId = null;
+    editDraft = null;
+    renderShifts(shifts);
+    focusEditButton(id);
+    showMessage(`"${shift.description || 'Work shift'}" updated.`);
+  } catch (error) {
+    showMessage('Your changes were not saved. Browser storage may be unavailable or full. Your edits are still in the form.', true);
+  }
+}
+
+// After closing the form, put keyboard focus back on that shift's Edit button.
+function focusEditButton(id) {
+  const button = [...list.querySelectorAll('button[data-edit-id]')].find(b => b.dataset.editId === id);
+  if (button) button.focus();
 }
 
 // ---------- Updating and deleting shifts ----------
@@ -296,8 +492,23 @@ document.querySelector('#clear').addEventListener('click', () => {
 
 // If a shift is added in another tab (for example on the
 // Add Work Shift form), update this page automatically.
+// (Skipped while a shift is being edited so typed changes are not lost.)
 window.addEventListener('storage', event => {
-  if (event.key === STORAGE_KEY) refresh();
+  if (event.key === STORAGE_KEY && !editingId) refresh();
+});
+
+// FIX: the "storage" event above only fires for OTHER open tabs.
+// When the user goes Tracker -> Add shift -> Back, the browser can
+// restore this page from its back/forward cache without running the
+// script again, so the list still shows the old shifts.
+// "pageshow" fires every time the page is shown, including from that cache.
+window.addEventListener('pageshow', event => {
+  if (event.persisted && !editingId) refresh();
+});
+
+// Also re-read storage when the user switches back to this tab.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && !editingId) refresh();
 });
 
 // ---------- Show shifts when the page opens ----------
