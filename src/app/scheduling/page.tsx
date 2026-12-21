@@ -15,6 +15,10 @@ import {
 import ShiftForm from "@/components/scheduling/ShiftForm";
 import ShiftList from "@/components/scheduling/ShiftList";
 import Calendar from "@/components/calendar/Calendar";
+import {
+    findScheduleConflicts,
+    formatConflictMessage,
+} from "@/utils/conflictUtils";
 
 export default function SchedulingPage() {
     const {
@@ -54,12 +58,38 @@ export default function SchedulingPage() {
     function handleSave(input: ShiftInput) {
         setActionError("");
 
+        if (!data) {
+            throw new Error("Unable to access schedule data.");
+        }
+
+        const conflicts = findScheduleConflicts(
+            input,
+            data.shifts,
+            data.events,
+            editingShift
+                ? {
+                    id: editingShift.id,
+                    type: "shift",
+                }
+                : undefined
+        );
+
+        if (conflicts.length > 0) {
+            const confirmed = window.confirm(
+                formatConflictMessage(conflicts)
+            );
+
+            if (!confirmed) {
+                return;
+            }
+        }
+
         if (editingShift) {
             updateShift(editingShift.id, input);
             setMessage("Shift updated successfully.");
         } else {
             createShift(input);
-            setMessage("Shift added successfully.");
+            setMessage("Shift created successfully.");
         }
 
         handleCancel();

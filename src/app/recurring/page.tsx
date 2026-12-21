@@ -12,6 +12,8 @@ import {
 import type { RecurrencePattern } from "@/utils/recurringUtils";
 import { formatDateTime } from "@/utils/dateUtils";
 import { calculatePaidHours } from "@/utils/shiftUtils";
+import { findRecurringConflicts } from "@/utils/conflictUtils";
+import { getData } from "@/services/storage.service";
 
 const patterns: {
     value: RecurrencePattern;
@@ -111,17 +113,42 @@ export default function RecurringPage() {
             return;
         }
 
-        const confirmed = window.confirm(
-            "Add the generated shifts to your schedule?"
-        );
-
-        if (!confirmed) {
-            return;
-        }
-
         try {
-            const result =
-                createRecurringSchedule(form);
+            const latestPreview = previewRecurringSchedule(form);
+
+            if (latestPreview.shifts.length === 0) {
+                setPreview(latestPreview);
+                setMessage("");
+                setActionError("No new shifts to generate.");
+                return;
+            }
+
+            const currentData = getData();
+
+            const conflictCount = findRecurringConflicts(
+                latestPreview.shifts,
+                currentData.shifts,
+                currentData.events
+            );
+
+            const confirmationMessage =
+                conflictCount > 0
+                    ? `Scheduling conflict warning:\n\n` +
+                        `${conflictCount} of the ` +
+                        `${latestPreview.shifts.length} proposed shifts ` +
+                        `have scheduling conflicts.\n\n` +
+                        `Would you like to generate the schedule anyway?`
+                    : "Add the generated shifts to your schedule?";
+
+            const confirmed = window.confirm(
+                confirmationMessage
+            );
+
+            if (!confirmed) {
+                return;
+            }
+
+            const result = createRecurringSchedule(form);
 
             setMessage(
                 `Successfully created ${result.createdCount} shifts. ` +
