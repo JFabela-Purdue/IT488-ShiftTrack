@@ -11,6 +11,10 @@ import {
 import type { EventInput } from "@/utils/eventUtils";
 import EventForm from "@/components/events/EventForm";
 import EventCard from "@/components/events/EventCard";
+import {
+    findScheduleConflicts,
+    formatConflictMessage,
+} from "@/utils/conflictUtils";
 
 export default function EventsPage() {
     const { data, isLoading, error } = useShiftTrack();
@@ -41,6 +45,32 @@ export default function EventsPage() {
 
     function handleSave(input: EventInput) {
         setActionError("");
+
+        if (!data) {
+            throw new Error("Unable to access event data.");
+        }
+
+        const conflicts = findScheduleConflicts(
+            input,
+            data.shifts,
+            data.events,
+            editingEvent
+                ? {
+                    id: editingEvent.id,
+                    type: "event",
+                }
+                : undefined
+        );
+
+        if (conflicts.length > 0) {
+            const confirmed = window.confirm(
+                formatConflictMessage(conflicts)
+            );
+
+            if (!confirmed) {
+                return;
+            }
+        }
 
         if (editingEvent) {
             updateEvent(editingEvent.id, input);
