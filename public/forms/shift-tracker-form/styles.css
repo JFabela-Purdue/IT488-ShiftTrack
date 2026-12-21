@@ -76,6 +76,19 @@ h2 { font-size:22px; margin:0; }
 .danger { color:#a5251d; border:1px solid #d9a29d; background:#fff; }
 .danger:hover { background:#fdf1f0; }
 
+/* Inline edit form shown in place of a shift */
+#shift-list li.editing { display:block; }
+.edit-form { background:#f6f9fb; border:1px solid #d5dfe7; border-radius:12px; padding:20px; }
+.edit-title { font-weight:700; margin:0 0 16px; }
+.edit-form .fields { gap:16px; margin-bottom:16px; }
+.edit-form label { font-size:15px; margin-bottom:6px; }
+.edit-form input, .edit-form textarea { font-size:15px; }
+.edit-form input { min-height:44px; padding:9px 12px; }
+.edit-form textarea { min-height:70px; }
+.edit-form .duration { margin:16px 0; background:#e8eef3; }
+.edit-form .buttons { justify-content:flex-end; }
+.edit-form .error { margin:0 0 16px; }
+
 /* Hides text visually but keeps it for screen readers */
 .visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 
